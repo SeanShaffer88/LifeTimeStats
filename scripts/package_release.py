@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -75,6 +76,14 @@ def notes_from_changelog(root: Path, version: str) -> str:
     return f"# LifeTimeStats {version}-forever\n\n{section}\n"
 
 
+def package_inputs(root: Path, tag: str) -> tuple[str, list[Path], str]:
+    version = version_from_toc(root)
+    expected_tag = f"v{version}-forever"
+    if tag != expected_tag:
+        raise ValueError(f"Release tag {tag!r} must match the TOC version ({expected_tag}).")
+    return version, files_for_archive(root), notes_from_changelog(root, version)
+
+
 def build(root: Path, output: Path, tag: str) -> tuple[Path, Path, Path]:
     root = root.resolve()
     output = output.resolve()
@@ -85,11 +94,7 @@ def build(root: Path, output: Path, tag: str) -> tuple[Path, Path, Path]:
     else:
         raise ValueError("Build artifacts must be written outside the addon source directory.")
 
-    version = version_from_toc(root)
-    expected_tag = f"v{version}-forever"
-    if tag != expected_tag:
-        raise ValueError(f"Release tag {tag!r} must match the TOC version ({expected_tag}).")
-    files = files_for_archive(root)
+    version, files, notes_text = package_inputs(root, tag)
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"LifeTimeStats-{version}-forever.zip"
     notes = output / "release-notes.md"
@@ -105,7 +110,7 @@ def build(root: Path, output: Path, tag: str) -> tuple[Path, Path, Path]:
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     checksum = output / f"{archive.name}.sha256"
     checksum.write_text(f"{digest}  {archive.name}\n", encoding="ascii")
-    notes.write_text(notes_from_changelog(root, version), encoding="utf-8")
+    notes.write_text(notes_text, encoding="utf-8")
     return archive, checksum, notes
 
 
@@ -114,9 +119,21 @@ def main() -> None:
     parser.add_argument("--tag", required=True, help="Git tag, e.g. v1.13.0-forever")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--plan-json", action="store_true", help="Validate and list package files without writing a ZIP")
     args = parser.parse_args()
-    output = args.output or (Path(tempfile.gettempdir()) / "LifeTimeStats-release")
-    archive, checksum, notes = build(args.root, output, args.tag)
+    try:
+        if args.plan_json:
+            version, files, _ = package_inputs(args.root, args.tag)
+            print(json.dumps({
+                "version": version,
+                "archive": f"LifeTimeStats-{version}-forever.zip",
+                "files": [f"LifeTimeStats/{file.relative_to(args.root).as_posix()}" for file in files],
+            }))
+            return
+        output = args.output or (Path(tempfile.gettempdir()) / "LifeTimeStats-release")
+        archive, checksum, notes = build(args.root, output, args.tag)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"LifeTimeStats package failed: {exc}\n")
     print(f"Package: {archive}")
     print(f"SHA-256: {checksum}")
     print(f"Release notes: {notes}")

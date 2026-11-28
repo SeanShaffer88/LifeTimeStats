@@ -355,3 +355,15 @@ Unique sets admit at most 20,000 identities and tallies 400 labels. Once an admi
 One initialized sampling dispatcher coordinates periodic observers. It keeps guarded lightweight fall and taxi-state probes in its existing frame entry so short falls and flight endpoints keep their original timing fidelity; heavier health/airtime work is inactive while grounded. This reduces frame callbacks, not idle CPU to zero. World leave/logout and unreadable fall state reset armed observers. Host mock timing and callback measurements do not establish in-game CPU or frame latency.
 
 `tests/measurement.py` checks reviewed coverage of all 992 advertised definitions, availability, legacy/account metadata, bounded backup validation and retention. `tests/sampling.py` checks dispatcher lifecycle, failure isolation, short falls and bounded gaps. Both run in the release workflow.
+
+### Check game API compatibility from the command line
+
+Run `python scripts/api_scan.py /path/to/forever_api.json --json` against an
+existing Forever API snapshot. The report lists possible missing calls and the
+files where they appear. It reads Lua source without running it and doesn't
+change the game or its saved data. A reported call isn't necessarily a bug:
+the check can't tell whether the addon has a fallback.
+
+Run `python -B scripts/package_release.py --tag vX.Y.Z-forever --plan-json`
+to validate the release version and preview the archive file list without
+writing to disk. Replace `X.Y.Z` with the current addon version.

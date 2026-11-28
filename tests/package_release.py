@@ -1,6 +1,9 @@
 """Unit tests for version, manifest, path safety, reproducibility and SHA generation."""
 import hashlib
 import importlib.util
+import json
+import subprocess
+import sys
 import tempfile
 import subprocess
 import sys
@@ -54,9 +57,17 @@ with tempfile.TemporaryDirectory() as temporary:
     )
 
     dist = Path(temporary) / "dist"
+    planned = subprocess.run(
+        [sys.executable, "-B", str(SCRIPT), "--root", str(root), "--tag", "v1.13.0-forever",
+         "--plan-json", "--output", str(dist)], capture_output=True, check=True,
+    )
+    plan = json.loads(planned.stdout)
+    assert not dist.exists()
     archive, checksum, notes = package.build(root, dist, "v1.13.0-forever")
+    assert plan["archive"] == archive.name
     with zipfile.ZipFile(archive) as zf:
         assert zf.testzip() is None
+        assert plan['files'] == zf.namelist()
         names = set(zf.namelist())
         assert "LifeTimeStats/LifeTimeStats.toc" in names
         assert "LifeTimeStats/Media/icons/corpse.tga" in names
