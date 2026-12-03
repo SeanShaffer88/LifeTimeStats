@@ -436,7 +436,7 @@ local FULL_FIELDS = {
 local FULL_FIELD_SET = {}
 for _, field in ipairs(FULL_FIELDS) do FULL_FIELD_SET[field] = true end
 
-local JOURNAL_KINDS = { first = true, boss = true, death = true, personalBest = true }
+local JOURNAL_KINDS = { first = true, boss = true, death = true, personalBest = true, manual = true }
 local JOURNAL_ROW = {
     [1] = Timestamp, [2] = function(value) return Text(value) and value ~= "" end,
     [3] = Level, zone = Key, note = Note, favorite = Boolean,
@@ -452,6 +452,7 @@ local CHAPTER_ROW = {
     end,
     created = Timestamp,
     intro = function(value) return Text(value) and value ~= "" and ns.ValidateJournalChapterIntro(value) == value end,
+    epilogue = function(value) return Text(value) and value ~= "" and ns.ValidateJournalChapterEpilogue(value) == value end,
 }
 local function ClosingNames(values, limit)
     if not PlainTable(values) then return false end
@@ -652,6 +653,7 @@ local function StageFullSnapshot(snapshot, exportLegacy, progress)
     end)
     section = "Journal"; record.journal = Sequence(source.journal, 600, function(row)
         local result = Row(row, JOURNAL_ROW, { 1, 2, 3 })
+        Check(result.kind ~= "manual" or ns.ValidateManualJournalText(result[2]) == result[2])
         if result.note then noteCount = noteCount + 1 end
         return result
     end)

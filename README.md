@@ -1,6 +1,6 @@
 ![LifeTimeStats](https://raw.githubusercontent.com/SeanShaffer88/LifeTimeStats/main/logo.png)
 
-# LifeTimeStats
+# LifeTimeStats Adventure Journal
 
 Lifetime statistics for your character in **World of Warcraft: Forever**. Install it once and it keeps counting for as long as you play: steps taken, times jumped, unique NPCs met, dungeon and raid bosses killed, fastest times, longest corpse runs, biggest falls survived, every dodge and parry, and hundreds more. Some of it is useful. A lot of it is gloriously useless.
 
@@ -42,9 +42,9 @@ In-game captures from version 1.12.1 show the previous Odometer layout (Mage, le
 </details>
 
 ## Download
-Get the 1.29.1 prerelease archive, `LifeTimeStats-1.29.1-forever.zip`, from the [Releases](../../releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`.
+Get `LifeTimeStats-1.30.0-forever.zip` from the [Releases](../../releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. Keep the addon folder named `LifeTimeStats`.
 
-All 23 offline regression suites passed for this prerelease. Live-client validation is pending.
+All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.
 
 ## The window
 
@@ -136,6 +136,12 @@ Times drunk (tipsy, drunk, completely smashed) and sobered up · campfires lit a
 The Journal writes itself as you explore. Dated entries collect firsts, level-ups, new zones, first inn visits, boss kills, deaths, achievements and personal bests. Choose an entry type and optionally enter part of a zone name in **Zone**. The search ignores case. Leave **Zone** blank for all zones, including older entries without a known location. Browse matches with **Newer** and **Older**. Click an entry to read it or add, edit or remove a personal note of up to 500 characters. Notes stay in that character's local Journal and are included when you copy a full character backup. Chat shares, character sheets and stats-only backups exclude notes. **Life per level** compares what happened at each level, and **Travel log** lists each zone with its first-visit date and level.
 
 Use **Chapters…** to create, rename or delete a named chapter. Open an entry to assign its chapter, then filter the Journal with **Chapter**. Deleting a chapter keeps its entries and notes. Up to forty named chapters are kept per character.
+
+Write your own Journal entry with an optional chapter assignment. Manual entries use the character's current date, level and zone. You can edit or delete your retained manual entries. Automatic observations keep their original text. Entries support up to 500 characters and share the Journal's 600-entry history limit.
+
+Chapters support an introduction and an epilogue of up to 500 characters each. Full character backups include both, along with manual entries and their existing notes and highlights.
+
+Export the filtered Journal as **Text** or **Markdown** to copy it into your own document. Entries are ordered from oldest to newest. Exports include manual entry text. Private notes and chapter prose are off by default. Enable their separate option to include notes and the selected chapter's introduction and epilogue, and review the text before sharing it.
 
 The Journal's **Search** field matches literal text in entries, personal notes and zones, alongside the existing filters. Mark an entry with **Highlight** to favorite it, then show only those highlights. Each chapter can have a private introduction and a summary of its retained entries, notes, highlights and places.
 
@@ -230,7 +236,7 @@ Edit it if you like, pick Say / Party / Raid / Guild / Instance, press Send. Not
 
 ## Install
 
-1. Download `LifeTimeStats-1.29.1-forever.zip`.
+1. Download `LifeTimeStats-1.30.0-forever.zip`.
 2. Unzip into `World of Warcraft\_forever_\Interface\AddOns\` so the folder is `AddOns\LifeTimeStats`.
 3. Enable **LifeTimeStats** on the AddOns screen.
 

@@ -55,6 +55,8 @@ local chapterLayer
 local closingLayer
 local chapterPageLayer
 local comparisonLayer
+local manualJournalLayer
+local journalExportLayer
 
 local function Choice(parent, width, onPick)
     local f = CreateFrame("Frame", nil, parent)
@@ -1794,7 +1796,7 @@ end
 
 local function CreateChapterPage()
     local layer, panel, status = JournalModal("A chapter of your story", 580, 472)
-    local selected
+    local selected, proseMode, savedProse = nil, "intro", ""
     local title = W.Text(panel, 18, T.amber, nil, "CENTER")
     title:SetPoint("TOPLEFT", 13, -46); title:SetSize(554, 24)
     local summaryScroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
@@ -1831,6 +1833,26 @@ local function CreateChapterPage()
     scroll:HookScript("OnScrollRangeChanged", function() if intro:HasFocus() then KeepIntroVisible() end end)
     intro:SetScript("OnEscapePressed", function() layer:Hide() end)
     local save = W.FlatButton(panel, "Save introduction", 151, 24); save:SetPoint("TOPLEFT", 13, -383)
+    local modes
+    local function LoadProse(mode)
+        local data = selected and ns.JournalChapterSummary(selected, ns.char)
+        if not data then return end
+        proseMode, savedProse = mode, data[mode] or ""
+        intro:SetText(savedProse); intro:SetCursorPosition(0); scroll:SetVerticalScroll(0)
+        label:SetText(mode == "intro" and "Chapter introduction" or "Chapter epilogue")
+        save.text:SetText(mode == "intro" and "Save introduction" or "Save epilogue")
+        modes:Select(mode)
+    end
+    modes = W.Segmented(panel, {
+        { id = "intro", label = "Introduction" }, { id = "epilogue", label = "Epilogue" },
+    }, function(mode)
+        if (intro:GetText() or "") ~= savedProse then
+            status:SetText("Save this draft first, or close and reopen to discard it.")
+            modes:Select(proseMode); return
+        end
+        LoadProse(mode)
+    end)
+    modes:SetPoint("TOPRIGHT", -13, -195)
     local function Summary()
         local data = ns.JournalChapterSummary(selected, ns.char)
         if not data then return end
@@ -1845,21 +1867,24 @@ local function CreateChapterPage()
         return data
     end
     save:SetScript("OnClick", function()
-        local ok, why = ns.SetJournalChapterIntro(selected, intro:GetText() or "")
-        if ok then Summary(); ns.RefreshWindow() end
-        status:SetText(ok and "Chapter introduction saved." or why)
+        local setter = proseMode == "intro" and ns.SetJournalChapterIntro or ns.SetJournalChapterEpilogue
+        local ok, why = setter(selected, intro:GetText() or "")
+        if ok then savedProse = intro:GetText() or ""; Summary(); ns.RefreshWindow() end
+        status:SetText(ok and (proseMode == "intro" and "Chapter introduction saved." or "Chapter epilogue saved.") or why)
     end)
     function layer:Open(id)
         selected = id
         local data = Summary()
         if not data then return end
-        intro:SetText(data.intro or ""); self:Show(); intro:SetCursorPosition(0); scroll:SetVerticalScroll(0)
+        LoadProse("intro"); self:Show()
         summaryScroll:SetVerticalScroll(0)
     end
     layer:SetScript("OnHide", function()
         cursorY, cursorHeight = nil, nil
         intro:ClearFocus(); intro:SetText(""); selected = nil
     end)
+    layer.edit, layer.save, layer.modes = intro, save, modes
+    ns.journalChapterPage = layer
     return layer
 end
 
@@ -2172,6 +2197,141 @@ function ns.ShowLoginRecap()
     return true
 end
 
+-- Dedicated writing/copy controls keep Journal text out of backup and chat dialogs.
+local function JournalTextBox(layer, panel, y, height, width)
+    local box = W.Panel(panel, T.bg)
+    box:SetPoint("TOPLEFT", 13, -y); box:SetSize(width - 26, height)
+    local scroll = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 9, -7); scroll:SetPoint("BOTTOMRIGHT", -25, 7)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetFont(W.FONT, 13, "")
+    edit:SetTextColor(T.text[1], T.text[2], T.text[3]); edit:SetSize(width - 62, 1); edit:SetPoint("TOPLEFT")
+    scroll:SetScrollChild(edit)
+    local cursorY, cursorHeight
+    local function KeepVisible()
+        if not layer:IsVisible() or not cursorY or not cursorHeight then return end
+        local offset, viewport = scroll:GetVerticalScroll(), scroll:GetHeight()
+        local top = -cursorY
+        if top + cursorHeight > offset + viewport then top = top + cursorHeight - viewport
+        elseif top >= offset then return end
+        scroll:SetVerticalScroll(math.max(0, math.min(top, scroll:GetVerticalScrollRange())))
+    end
+    edit:SetScript("OnCursorChanged", function(_, _, yPosition, _, lineHeight)
+        cursorY, cursorHeight = yPosition, lineHeight; KeepVisible()
+    end)
+    edit:SetScript("OnTextChanged", function() scroll:UpdateScrollChildRect(); if edit:HasFocus() then KeepVisible() end end)
+    scroll:HookScript("OnScrollRangeChanged", function() if edit:HasFocus() then KeepVisible() end end)
+    edit:SetScript("OnEscapePressed", function() layer:Hide() end)
+    layer:HookScript("OnHide", function() edit:ClearFocus(); edit:SetText(""); cursorY, cursorHeight = nil, nil end)
+    return edit, scroll
+end
+
+local function CreateManualJournalEditor()
+    local layer, panel, status = JournalModal("Write in your Journal", 580, 468)
+    local entry, chapter, deleting
+    local meta = W.Text(panel, 11, T.dim); meta:SetPoint("TOPLEFT", 13, -45); meta:SetWidth(554)
+    local label = W.Text(panel, 13, T.text); label:SetPoint("TOPLEFT", 13, -71); label:SetText("Entry · up to 500 characters")
+    local edit, scroll = JournalTextBox(layer, panel, 94, 210, 580)
+    local chapterLabel = W.Text(panel, 12, T.text); chapterLabel:SetPoint("TOPLEFT", 13, -323); chapterLabel:SetText("Chapter")
+    local chapters = Choice(panel, 477, function(id) chapter = id end); chapters:SetPoint("TOPLEFT", 90, -315)
+    local privacy = W.Text(panel, 11, T.dim, nil, "LEFT")
+    privacy:SetPoint("TOPLEFT", 13, -348); privacy:SetWidth(554); privacy:SetText("Saved locally. Written entries are included in readable Journal exports.")
+    local save = W.FlatButton(panel, "Save entry", 104, 24); save:SetPoint("TOPRIGHT", -13, -372)
+    status:SetWordWrap(true); status:SetHeight(29)
+    local remove = W.FlatButton(panel, "Remove entry", 112, 24); remove:SetPoint("TOPLEFT", 13, -372)
+    -- Confirmation is inline and explicitly separate from the first Remove click.
+    local confirm = W.FlatButton(panel, "Confirm remove", 124, 24); confirm:SetPoint("LEFT", remove, "RIGHT", 8, 0)
+    local cancelRemove = W.FlatButton(panel, "Keep entry", 100, 24); cancelRemove:SetPoint("LEFT", confirm, "RIGHT", 8, 0)
+    local cancel = W.FlatButton(panel, "Cancel", 76, 24); cancel:SetPoint("TOPRIGHT", -13, -12)
+    cancel:SetScript("OnClick", function() layer:Hide() end)
+    local function Removing(value)
+        deleting = value; confirm:SetShown(value); cancelRemove:SetShown(value)
+        save:SetShown(not value)
+        if value then status:SetText("Remove this entry, its note and Highlight? This cannot be undone.") end
+    end
+    remove:SetScript("OnClick", function() Removing(true) end)
+    cancelRemove:SetScript("OnClick", function() Removing(false); status:SetText("Entry kept. Your draft is unchanged.") end)
+    confirm:SetScript("OnClick", function()
+        if not deleting then return end
+        local ok, why = ns.DeleteManualJournalEntry(entry)
+        if ok then layer:Hide(); ns.RefreshWindow() else status:SetText(why) end
+    end)
+    save:SetScript("OnClick", function()
+        local result, why
+        if entry then result, why = ns.UpdateManualJournalEntry(entry, edit:GetText() or "")
+        else result, why = ns.CreateManualJournalEntry(edit:GetText() or "", chapter ~= "" and chapter or nil) end
+        if result then layer:Hide(); ns.RefreshWindow() else status:SetText(why or "The entry could not be saved.") end
+    end)
+    function layer:Open(selected)
+        entry, chapter = selected, selected and ns.JournalChapter(selected) or ""
+        if selected and ns.JournalEntryInfo(selected) ~= "manual" then return false end
+        chapters:SetChoices(ChapterChoices("Unassigned"), chapter or "")
+        -- Existing assignments are edited in the entry detail window, not as a second save here.
+        chapters:SetShown(not selected); chapterLabel:SetShown(not selected)
+        meta:SetText(selected and JournalEntryTitle(selected) or "New entry · current date, level and zone are recorded when saved")
+        edit:SetText(selected and selected[2] or ""); remove:SetShown(selected ~= nil)
+        Removing(false); status:SetText(""); self:Show(); edit:SetCursorPosition(0); scroll:SetVerticalScroll(0); edit:SetFocus()
+        return true
+    end
+    layer:HookScript("OnHide", function() entry, chapter, deleting = nil, nil, false end)
+    layer.edit, layer.save, layer.remove, layer.cancel = edit, save, remove, cancel
+    layer.confirmRemove, layer.cancelRemove, layer.chapters = confirm, cancelRemove, chapters
+    ns.manualJournalEditor = layer
+    return layer
+end
+
+function ns.ShowManualJournalEntry(entry)
+    if not win or not win:IsShown() then ns.OpenPage("journal") end
+    if not manualJournalLayer then manualJournalLayer = CreateManualJournalEditor() end
+    return manualJournalLayer:Open(entry)
+end
+
+local function CreateJournalExportDialog()
+    local layer, panel, status = JournalModal("Export Journal", 620, 511)
+    local filters, format, includeNotes = {}, "text", false
+    local Refresh
+    local formats = W.Segmented(panel, {
+        { id = "text", label = "Text" }, { id = "markdown", label = "Markdown" },
+    }, function(id) format = id; layer.format:Select(id); Refresh() end)
+    formats:SetPoint("TOPLEFT", 13, -43)
+    local checkbox = CreateFrame("CheckButton", nil, panel)
+    checkbox:SetPoint("TOPLEFT", 13, -78); checkbox:SetSize(590, 26)
+    local square = W.Panel(checkbox, T.bg, T.amber); square:SetSize(18, 18); square:SetPoint("LEFT")
+    local check = W.Fill(square, T.amber, "ARTWORK"); check:SetPoint("TOPLEFT", 4, -4); check:SetPoint("BOTTOMRIGHT", -4, 4)
+    local label = W.Text(checkbox, 12, T.text); label:SetPoint("LEFT", square, "RIGHT", 8, 0)
+    label:SetText("Include Personal Notes and Chapter Text")
+    local warning = W.Text(panel, 11, T.dim, nil, "LEFT")
+    warning:SetPoint("TOPLEFT", 13, -111); warning:SetWidth(594); warning:SetHeight(36); warning:SetWordWrap(true)
+    warning:SetText("Includes written Journal entries. Personal notes and chapter text are optional.\nRetained history only · Ctrl+A, Ctrl+C to copy · Nothing sent to chat.")
+    local text, scroll = JournalTextBox(layer, panel, 155, 306, 620)
+    Refresh = function()
+        local content, why = ns.JournalExport(filters, format, includeNotes)
+        text:SetText(content or ""); text:SetCursorPosition(0); scroll:SetVerticalScroll(0)
+        status:SetText(content and (includeNotes and "Personal notes and selected chapter text included." or "Personal notes and chapter text excluded.") or why)
+    end
+    checkbox:SetScript("OnClick", function(self) includeNotes = self:GetChecked() and true or false; check:SetShown(includeNotes); Refresh() end)
+    local selectAll = W.FlatButton(panel, "Select all", 92, 24); selectAll:SetPoint("BOTTOMRIGHT", -98, 10)
+    status:ClearAllPoints(); status:SetPoint("BOTTOMLEFT", 13, 15); status:SetWidth(405)
+    selectAll:SetScript("OnClick", function() text:SetFocus(); text:HighlightText() end)
+    function layer:Open(selection)
+        filters = {}
+        for key, value in pairs(selection or {}) do filters[key] = value end
+        format, includeNotes = "text", false
+        formats:Select(format); checkbox:SetChecked(false); check:Hide()
+        self:Show(); Refresh()
+    end
+    layer:HookScript("OnHide", function() filters, includeNotes = {}, false; checkbox:SetChecked(false); check:Hide() end)
+    layer.text, layer.format, layer.includeNotes, layer.selectAll = text, formats, checkbox, selectAll
+    ns.journalExportDialog = layer
+    return layer
+end
+
+function ns.ShowJournalExport(filters)
+    if not win or not win:IsShown() then ns.OpenPage("journal") end
+    if not journalExportLayer then journalExportLayer = CreateJournalExportDialog() end
+    journalExportLayer:Open(filters)
+end
+
 local function CreateJournalNoteEditor()
     local layer = CreateFrame("Frame", nil, win)
     layer:SetAllPoints()
@@ -2278,6 +2438,13 @@ local function CreateJournalNoteEditor()
     local remove = W.FlatButton(dlg, "Remove note", 96, 21)
     remove:SetPoint("BOTTOMLEFT", 13, 9)
     remove.text:SetTextColor(C.rust[1], C.rust[2], C.rust[3])
+    local editEntry = W.FlatButton(dlg, "Edit entry", 88, 21); editEntry:SetPoint("LEFT", remove, "RIGHT", 8, 0)
+    editEntry:SetScript("OnClick", function()
+        if (edit:GetText() or "") ~= (ns.JournalNote(entry) or "") then
+            status:SetText("Save or cancel this personal-note draft before editing the entry."); return
+        end
+        local selected = entry; layer:Hide(); ns.ShowManualJournalEntry(selected)
+    end)
 
     assign:SetScript("OnClick", function()
         local ok, why = ns.SetJournalChapter(entry, selectedChapter ~= "" and selectedChapter or nil)
@@ -2312,6 +2479,7 @@ local function CreateJournalNoteEditor()
 
     function layer:Open(selected)
         entry = selected
+        editEntry:SetShown(ns.JournalEntryInfo(selected) == "manual")
         local saved = ns.JournalNote(selected)
         favorite.text:SetText(ns.JournalFavorite(selected) and "★ Highlighted" or "Highlight")
         selectedChapter = ns.JournalChapter(selected) or ""
@@ -2417,6 +2585,23 @@ local function JournalFeed(parent, width, height)
     local closing = W.FlatButton(f, "Closing page", 96, 24)
     closing:SetPoint("LEFT", manage, "RIGHT", 7, 0); closing:SetScript("OnClick", function() ns.ShowSessionClosing(true) end)
     toolbarHeight = toolbarHeight + 34
+    local newEntry = W.FlatButton(f, "New entry", 96, 24)
+    newEntry:SetPoint("TOPLEFT", 9, -toolbarHeight - 5)
+    newEntry:SetScript("OnClick", function() ns.ShowManualJournalEntry() end)
+    local manualOnly = W.FlatButton(f, "Manual entries", 117, 24)
+    manualOnly:SetPoint("LEFT", newEntry, "RIGHT", 7, 0)
+    manualOnly:SetScript("OnClick", function()
+        f:SetFilter(f.kindFilter == "manual" and "all" or "manual", f.zoneText)
+        manualOnly.text:SetText(f.kindFilter == "manual" and "All entry types" or "Manual entries")
+    end)
+    local export = W.FlatButton(f, "Export Journal", 119, 24)
+    export:SetPoint("LEFT", manualOnly, "RIGHT", 7, 0)
+    export:SetScript("OnClick", function()
+        ns.ShowJournalExport({ kind = f.kindFilter, zone = f.zoneText, chapter = f.chapterFilter,
+            text = f.textFilter, favoritesOnly = f.favoritesOnly })
+    end)
+    toolbarHeight = toolbarHeight + 34
+    f.newEntry, f.manualOnly, f.export = newEntry, manualOnly, export
     f.chapterFilter, f.textFilter, f.favoritesOnly = "", "", false
     f.zoneEdit = zoneEdit
     f.textSearch = textSearch
@@ -2552,6 +2737,7 @@ local function JournalFeed(parent, width, height)
     function f:SetFilter(kind, zone)
         if self.kindFilter == kind and self.zoneText == zone then return end
         self.kindFilter, self.zoneText = kind, zone
+        manualOnly.text:SetText(kind == "manual" and "All entry types" or "Manual entries")
         categories:Select(kind)
         self:SetEntries(self.source)
     end
@@ -2722,6 +2908,8 @@ function ns.ShowPage(id)
     if id ~= "search" then Settings().lastCategory = id end
     if id ~= "dashboard" and pinLayer then pinLayer:Hide() end
     if id ~= "journal" and noteLayer then noteLayer:Hide() end
+    if manualJournalLayer then manualJournalLayer:Hide() end
+    if journalExportLayer then journalExportLayer:Hide() end
     if id ~= "journal" and chapterLayer then chapterLayer:Hide() end
     if chapterPageLayer then chapterPageLayer:Hide() end
     if comparisonLayer then comparisonLayer:Hide() end
@@ -3192,6 +3380,8 @@ local function CreateWindow()
         if closingLayer and closingLayer:IsShown() then modal = closingLayer end
         if chapterPageLayer and chapterPageLayer:IsShown() then modal = chapterPageLayer end
         if comparisonLayer and comparisonLayer:IsShown() then modal = comparisonLayer end
+        if manualJournalLayer and manualJournalLayer:IsShown() then modal = manualJournalLayer end
+        if journalExportLayer and journalExportLayer:IsShown() then modal = journalExportLayer end
         if modal and modal:IsShown() then
             if key == "ESCAPE" then modal:Hide(); handled = true end
         elseif self:IsMouseOver() and not win.search:HasFocus() and not pages.journal.story.zoneEdit:HasFocus()
@@ -3224,6 +3414,8 @@ local function CreateWindow()
         if closingLayer then closingLayer:Hide() end
         if chapterPageLayer then chapterPageLayer:Hide() end
         if comparisonLayer then comparisonLayer:Hide() end
+        if manualJournalLayer then manualJournalLayer:Hide() end
+        if journalExportLayer then journalExportLayer:Hide() end
     end)
     local acc = 0
     win:SetScript("OnUpdate", function(_, el)
