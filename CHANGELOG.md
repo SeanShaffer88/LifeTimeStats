@@ -2,6 +2,20 @@
 
 All notable changes to LifeTimeStats. Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.30.0-forever] - 2026-12-03
+
+Release for WoW: Forever 1.60.1 (Interface 16001). All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.
+
+### Added
+- Manual Journal entries you can write, edit and delete, with an optional chapter assignment.
+- Chapter epilogues, saved alongside introductions and included in full character backups.
+- Readable Text and Markdown exports of the filtered Journal, with a separate choice to include private notes and selected chapter prose.
+
+### Changed
+- Manual entries appear in Journal search, chapter summaries and the entry-type filter.
+- Journal exports begin with the oldest matching entry and identify retained history. Private notes and chapter introductions and epilogues are excluded by default.
+- The public listing is named LifeTimeStats Adventure Journal. The addon folder, saved data and commands keep their existing names.
+
 ## [1.29.1-forever] - 2026-11-22
 
 Prerelease for WoW: Forever 1.60.1 (Interface 16001). All 23 offline regression suites passed. Live-client validation is pending.

@@ -15,7 +15,7 @@ local JOURNAL_CAP = 600
 ns.JOURNAL_NOTE_LIMIT = 500
 ns.JOURNAL_CHAPTER_LIMIT, ns.JOURNAL_CHAPTER_NAME_LIMIT = 40, 80
 local MAX_LOCAL_ID = 9007199254740990
-local JOURNAL_KINDS = { first = true, boss = true, death = true, personalBest = true }
+local JOURNAL_KINDS = { first = true, boss = true, death = true, personalBest = true, manual = true }
 local firstLabels = {}
 for key, label in pairs(ns.FIRST_LABEL) do firstLabels[label] = key end
 
@@ -238,6 +238,16 @@ function ns.JournalEntryInfo(entry)
 end
 
 -- An explicit false location means the original event location was unreadable.
+local function AppendJournalEntry(ch, entry)
+    ch.journal = ch.journal or {}
+    local journal = ch.journal
+    journal[#journal + 1] = entry
+    if #journal > JOURNAL_CAP then
+        if ns.Retention then ns.Retention.Mark(ch, "h", "journal") end
+        table.remove(journal, 1)
+    end
+end
+
 function ns.Journal(text, kind, eventZone)
     local ch = ns.char
     if not ch or not SafeStr(text) then return end
@@ -245,14 +255,11 @@ function ns.Journal(text, kind, eventZone)
     if zone == nil then zone = ns.GetJournalZone() end
     local level = UnitLevel("player")
     if S(level) or type(level) ~= "number" then level = 0 end
-    ch.journal = ch.journal or {}
-    local j = ch.journal
     local entry = { time(), text, level, kind = kind, zone = ReadableZone(zone) }
     if ns.session and LocalID(ns.session.id) then entry.session = ns.session.id end
-    j[#j + 1] = entry
+    AppendJournalEntry(ch, entry)
     ObserveClosingName("zones", entry.zone, 40, "zoneOverflow")
     if kind == "boss" then ObserveClosingName("bosses", text:match("^Boss killed: (.+)$"), 20, "bossOverflow") end
-    if #j > JOURNAL_CAP then if ns.Retention then ns.Retention.Mark(ns.char, "h", "journal") end; table.remove(j, 1) end
     -- Visible history refreshes on the window tick, coalescing event bursts.
 end
 
@@ -399,6 +406,82 @@ function ns.SetJournalChapterIntro(id, text)
     return true
 end
 
+-- New writing accepts plain text only. Keep the existing introduction validator
+-- unchanged so previously saved introductions remain compatible with LTS3.
+local function JournalWriting(text, label, allowEmpty)
+    local clean, reason = ns.ValidateJournalChapterIntro(text)
+    if clean == nil then return nil, (reason or "Invalid text."):gsub("introduction", label) end
+    if clean:find("|", 1, true) then return nil, "Enter plain text without pipe characters or WoW codes." end
+    if not allowEmpty and clean == "" then return nil, "Enter a Journal entry." end
+    return clean
+end
+
+function ns.ValidateManualJournalText(text)
+    return JournalWriting(text, "Journal entry", false)
+end
+
+function ns.CreateManualJournalEntry(text, chapterID)
+    local ch = ns.char
+    if not ch then return nil, "The active character is unavailable." end
+    local clean, reason = ns.ValidateManualJournalText(text)
+    if clean == nil then return nil, reason end
+    if chapterID ~= nil and not FindChapter(chapterID) then return nil, "This chapter is no longer available." end
+    local stamp, level = time(), UnitLevel("player")
+    if S(stamp) or ns.BadNumber(stamp) or stamp < 0 or stamp > 4102444800 or stamp % 1 ~= 0 then
+        return nil, "The current time is unavailable."
+    end
+    if S(level) or ns.BadNumber(level) or level < 0 or level > 1000 or level % 1 ~= 0 then level = 0 end
+    local entry = { stamp, clean, level, kind = "manual", zone = ns.GetJournalZone(), chapter = chapterID }
+    if ns.session and LocalID(ns.session.id) then entry.session = ns.session.id end
+    AppendJournalEntry(ch, entry)
+    ns.journalChapterRevision = (ns.journalChapterRevision or 0) + 1
+    return entry
+end
+
+function ns.UpdateManualJournalEntry(entry, text)
+    if not HasJournalEntry(entry) or S(entry.kind) or entry.kind ~= "manual" then
+        return false, "This manual Journal entry is no longer available."
+    end
+    local clean, reason = ns.ValidateManualJournalText(text)
+    if clean == nil then return false, reason end
+    if entry[2] ~= clean then
+        entry[2] = clean
+        ns.journalChapterRevision = (ns.journalChapterRevision or 0) + 1
+    end
+    return true
+end
+
+function ns.DeleteManualJournalEntry(entry)
+    if not HasJournalEntry(entry) or S(entry.kind) or entry.kind ~= "manual" then
+        return false, "This manual Journal entry is no longer available."
+    end
+    for index, row in ipairs(ns.char.journal) do
+        if rawequal(row, entry) then
+            table.remove(ns.char.journal, index)
+            ns.journalChapterRevision = (ns.journalChapterRevision or 0) + 1
+            return true
+        end
+    end
+    return false, "This manual Journal entry is no longer available."
+end
+
+function ns.ValidateJournalChapterEpilogue(text)
+    return JournalWriting(text, "chapter epilogue", true)
+end
+
+function ns.SetJournalChapterEpilogue(id, text)
+    local chapter = FindChapter(id)
+    if not chapter then return false, "This chapter is no longer available." end
+    local clean, reason = ns.ValidateJournalChapterEpilogue(text)
+    if clean == nil then return false, reason end
+    clean = clean ~= "" and clean or nil
+    if chapter.epilogue ~= clean then
+        chapter.epilogue = clean
+        ns.journalChapterRevision = (ns.journalChapterRevision or 0) + 1
+    end
+    return true
+end
+
 function ns.JournalChapterSummary(id, record)
     record = record or ns.char
     if type(record) ~= "table" or S(record) then return nil, "The character is unavailable." end
@@ -407,7 +490,7 @@ function ns.JournalChapterSummary(id, record)
     if not chapter then return nil, "This chapter is no longer available." end
     local retention = ns.Retention and ns.Retention.History(record, "journal")
     local result = {
-        id = id, name = chapter.name, intro = chapter.intro, count = 0, notes = 0, favorites = 0,
+        id = id, name = chapter.name, intro = chapter.intro, epilogue = chapter.epilogue, count = 0, notes = 0, favorites = 0,
         kinds = { first = 0, boss = 0, death = 0, personalBest = 0 }, zones = {},
         retainedOnly = retention and retention.partial or false,
     }
@@ -429,6 +512,93 @@ function ns.JournalChapterSummary(id, record)
     end
     table.sort(result.zones)
     return result
+end
+
+local JOURNAL_EXPORT_BYTES = 2 * 1024 * 1024
+
+local function ExportReadable(value)
+    if not SafeStr(value) then return "" end
+    -- Keep link labels, discard UI-only textures and formatting. Never leave
+    -- live WoW pipe markup in the copy box or exported text.
+    return (value:gsub("|H.-|h(.-)|h", "%1"):gsub("|[TA].-|[ta]", "")
+        :gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|n", "\n")
+        :gsub("||", "[pipe]"):gsub("|", "[pipe]")
+        :gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\t", " ")
+        :gsub("[%z\1-\8\11-\31\127]", ""))
+end
+
+function ns.JournalExport(filters, format, includeNotes)
+    if format ~= "text" and format ~= "markdown" then return nil, "Choose text or Markdown for the Journal export." end
+    local ch = ns.char
+    if not ch or not SafeStr(ns.charKey) then return nil, "The active character is unavailable." end
+    filters = type(filters) == "table" and filters or {}
+    local markdown, parts, bytes = format == "markdown", {}, 0
+    local function Safe(value)
+        value = ExportReadable(value)
+        if markdown then value = value:gsub("(%p)", "\\%1") end
+        return value
+    end
+    local function AddLine(value)
+        bytes = bytes + #value + 1
+        if bytes > JOURNAL_EXPORT_BYTES then return false end
+        parts[#parts + 1] = value
+        return true
+    end
+    local tooLarge = "This Journal export exceeds 2 MiB. Select a smaller chapter or narrower filters."
+    local selected = FindChapter(filters.chapter)
+    local scope = selected and ("Chapter: " .. selected.name) or "Current Journal filters"
+    local retention = ns.Retention and ns.Retention.History(ch, "journal")
+    AddLine(markdown and "# Journal Export" or "Journal Export")
+    AddLine("Character: " .. Safe(ns.charKey))
+    AddLine("Scope: " .. Safe(scope))
+    AddLine("Retained Journal entries only; earlier history is not reconstructed.")
+    if retention and not AddLine(Safe(retention.text)) then return nil, tooLarge end
+    AddLine(includeNotes == true and "Private notes included; chapter prose included only for the selected chapter."
+        or "Private notes and chapter prose excluded. Manual entry text is included.")
+    AddLine("")
+    local snapshot, chapterNames = {}, {}
+    for _, chapter in ipairs(ns.JournalChapters()) do chapterNames[chapter.id] = chapter.name end
+    local kindLabels = { manual = "Manual entry", first = "First milestone", boss = "Boss kill",
+        death = "Death", personalBest = "Personal best" }
+    for index, entry in ipairs(ns.FilterJournal(ch.journal or {}, filters)) do
+        local stamp = not S(entry[1]) and not ns.BadNumber(entry[1]) and entry[1] or nil
+        local kind, zone, alsoKind = ns.JournalEntryInfo(entry)
+        local kindLabel = kindLabels[kind] or "Event"
+        if alsoKind and alsoKind ~= kind and kindLabels[alsoKind] then kindLabel = kindLabel .. " / " .. kindLabels[alsoKind] end
+        snapshot[#snapshot + 1] = {
+            stamp = stamp, order = index, text = entry[2], level = entry[3],
+            kind = kindLabel, chapter = chapterNames[entry.chapter], zone = zone,
+            note = includeNotes == true and ns.JournalNote(entry) or nil,
+        }
+    end
+    table.sort(snapshot, function(a, b)
+        if a.stamp ~= b.stamp then return (a.stamp or -1) < (b.stamp or -1) end
+        return a.order < b.order
+    end)
+    if includeNotes == true and selected and selected.intro then
+        if not AddLine("Introduction:\n" .. Safe(selected.intro) .. "\n") then return nil, tooLarge end
+    end
+    if #snapshot == 0 then AddLine("No retained Journal entries match these filters.") end
+    for _, entry in ipairs(snapshot) do
+        local when = "Unknown date"
+        if entry.stamp then
+            local ok, value = pcall(date, "%Y-%m-%d %H:%M:%S", entry.stamp)
+            if ok and SafeStr(value) then when = value end
+        end
+        local heading = Safe(when)
+        if not S(entry.level) and not ns.BadNumber(entry.level) then heading = heading .. " · Level " .. tostring(entry.level) end
+        if entry.zone then heading = heading .. " · " .. Safe(entry.zone) end
+        if not AddLine((markdown and "## " or "") .. heading)
+            or not AddLine("Type: " .. Safe(entry.kind))
+            or not AddLine("Chapter: " .. Safe(entry.chapter or "Unassigned"))
+            or not AddLine(Safe(entry.text)) then return nil, tooLarge end
+        if entry.note and not AddLine("Note: " .. Safe(entry.note)) then return nil, tooLarge end
+        if not AddLine("") then return nil, tooLarge end
+    end
+    if includeNotes == true and selected and selected.epilogue then
+        if not AddLine("Epilogue:\n" .. Safe(selected.epilogue)) then return nil, tooLarge end
+    end
+    return table.concat(parts, "\n")
 end
 
 -- ------------------------------------------------------------ level snapshots
