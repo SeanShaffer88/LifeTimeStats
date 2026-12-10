@@ -2,14 +2,33 @@
 
 See what your WoW: Forever characters have done, from exploration to dungeons and combat.
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 Download the add-on ZIP, then start with the character dashboard. See the full reference for the rest of the counters and views.
 
 [Downloads](https://github.com/SeanShaffer88/LifeTimeStats/releases)
 
 ![LifeTimeStats character dashboard](docs/screenshots/ingame-overview.jpg)
 
+## Download
+Get `LifeTimeStats-1.30.0-forever.zip` from the [Releases](../../releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. Keep the addon folder named `LifeTimeStats`.
+
+All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.
+
+## Install
+
+1. Download `LifeTimeStats-1.30.0-forever.zip`.
+2. Unzip into `World of Warcraft\_forever_\Interface\AddOns\` so the folder is `AddOns\LifeTimeStats`.
+3. Enable **LifeTimeStats** on the AddOns screen.
+
+Upgrading from any earlier version keeps all your existing stats.
+
+## Help and reference
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>Usage and troubleshooting</summary>
 
 ![LifeTimeStats](https://raw.githubusercontent.com/SeanShaffer88/LifeTimeStats/main/logo.png)
 
@@ -53,11 +72,6 @@ In-game screenshots from 1.25.1, Lifetime Stats skin, Tauren Druid at level 10.
 
 In-game captures from version 1.12.1 show the previous Odometer layout (Mage, level 6, class-colour accent).
 </details>
-
-## Download
-Get `LifeTimeStats-1.30.0-forever.zip` from the [Releases](../../releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. Keep the addon folder named `LifeTimeStats`.
-
-All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.
 
 ## The window
 
@@ -247,14 +261,6 @@ The Compare page (key C) puts two of your characters side by side, or one charac
 
 Edit it if you like, pick Say / Party / Raid / Guild / Instance, press Send. Nothing is posted until you do. `/lts share g deaths` posts straight to guild because you typed it. Topics: summary, travel, combat, deaths, adventure, wealth, social, records, fastest, achievements, timeline.
 
-## Install
-
-1. Download `LifeTimeStats-1.30.0-forever.zip`.
-2. Unzip into `World of Warcraft\_forever_\Interface\AddOns\` so the folder is `AddOns\LifeTimeStats`.
-3. Enable **LifeTimeStats** on the AddOns screen.
-
-Upgrading from any earlier version keeps all your existing stats.
-
 ## Back up and restore
 
 Open **Backup** or run `/lts export` and copy the text for safekeeping.
@@ -355,6 +361,11 @@ Include the output of `/lts debug` and `/lts errors` (both open in a copyable wi
 | Other clients / external packaging | — | — | Retail and other Classic clients are unsupported. `.pkgmeta` is not the authoritative GitHub release recipe. |
 
 Before publishing, test the candidate ZIP in Forever: clean install without optional addons, upgrade on a copy of existing saves, `/reload` and logout recovery, restricted combat tracking, backup preview/restore, all skins at different UI scales, and large-data refresh/restore behavior. Record the build, locale, artifact checksum and any unverified cases. Stub timing does not establish in-client frame latency. To check the API report against a specific capture, run `python scripts/api_scan.py <dump.json> --expect-client "<exact client label>"`. The scanner compares declarations, not runtime availability or behavior.
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
 
 ## Development
 - `tests/run.py` runs every Lua file under Lua 5.1 with a stubbed WoW API (needs Python and `pip install lupa`): `python tests/run.py`.
