@@ -1,3 +1,16 @@
+# LifeTimeStats
+
+See what your WoW: Forever characters have done, from exploration to dungeons and combat.
+
+Download the add-on ZIP, then start with the character dashboard. See the full reference for the rest of the counters and views.
+
+[Downloads](https://github.com/SeanShaffer88/LifeTimeStats/releases)
+
+![LifeTimeStats character dashboard](docs/screenshots/ingame-overview.jpg)
+
+<details>
+<summary>Full guide and reference</summary>
+
 ![LifeTimeStats](https://raw.githubusercontent.com/SeanShaffer88/LifeTimeStats/main/logo.png)
 
 # LifeTimeStats Adventure Journal
@@ -373,3 +386,5 @@ the check can't tell whether the addon has a fallback.
 Run `python -B scripts/package_release.py --tag vX.Y.Z-forever --plan-json`
 to validate the release version and preview the archive file list without
 writing to disk. Replace `X.Y.Z` with the current addon version.
+
+</details>
