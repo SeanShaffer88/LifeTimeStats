@@ -25,6 +25,21 @@ StaticPopupDialogs["LIFETIMESTATS_RESET_CHAR"] = {
     preferredIndex = 3,
 }
 
+StaticPopupDialogs["LIFETIMESTATS_RESET_SETTINGS"] = {
+    text = "Put every LifeTimeStats setting back to its default?\n\nYour lifetime stats are not changed.",
+    button1 = "Reset settings",
+    button2 = CANCEL or "Cancel",
+    OnAccept = function()
+        ns.ResetSettings()
+        if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
+        ns.Print("Settings reset to defaults. Your lifetime stats were kept.")
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
 StaticPopupDialogs["LIFETIMESTATS_RELOAD"] = {
     text = "LifeTimeStats: the new theme applies after reloading the interface. Reload now?",
     button1 = RELOADUI or "Reload",
@@ -304,7 +319,7 @@ function ns.CreateOptions()
     local info = W.Text(b, 12, T.text); info:SetPoint("TOPLEFT", 6, -2)
     local note = W.Text(b, 10, T.dim); note:SetPoint("TOPLEFT", 6, -24); note:SetPoint("RIGHT", -6, 0); note:SetJustifyH("LEFT"); note:SetWordWrap(true)
     note:SetText("Stored twice (account file and character file), so one lost SavedVariables file does not wipe your totals. Backups are plain text.")
-    local bw2, bx = (da.bw - 5 * 8) / 6, 0
+    local bw2, bx = (da.bw - 6 * 8) / 7, 0
     local function Btn(label, tip, fn, danger)
         local x = Button(b, label, bw2, tip, fn, danger)
         x:SetPoint("BOTTOMLEFT", bx, 4); bx = bx + bw2 + 8
@@ -314,6 +329,7 @@ function ns.CreateOptions()
     Btn("Character sheet", "A text summary to paste anywhere.", function() ns.ShowSheet() end)
     Btn("Reset session", "Zero the session column. Lifetime values stay.", function() ns.ResetSession(); ns.Print("Session counters reset.") end)
     Btn("Reset window", "Centre the window and fit it to your screen.", function() ns.ResetWindow(); sl:Sync() end)
+    Btn("Reset settings", "Put every setting back to the defaults. Your stats stay. Asks first.", function() StaticPopup_Show("LIFETIMESTATS_RESET_SETTINGS") end)
     Btn("Erase character", "Erase every lifetime value for this character. Asks first.", function() StaticPopup_Show("LIFETIMESTATS_RESET_CHAR", ns.charKey) end, true)
 
     panel:SetScript("OnShow", function()
