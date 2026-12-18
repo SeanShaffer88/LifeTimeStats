@@ -221,6 +221,18 @@ local function Ensure(rec)
 end
 ns.EnsureRecord = Ensure
 
+-- Login-time check for characters other than the current one: fill in any
+-- missing section tables only. The unique-set recount in Ensure and the
+-- Retention repair wait until that character is the one logging in, so the
+-- login cost no longer grows with the number of stored characters.
+local function LightEnsure(rec)
+    for _, k in ipairs(SECTIONS) do
+        if type(rec[k]) ~= "table" then rec[k] = {} end
+    end
+    return rec
+end
+ns.LightEnsureRecord = LightEnsure
+
 local function NewSession(rec)
     local id
     local closing = { zones = {}, bosses = {}, notes = 0, complete = rec ~= nil }
@@ -283,6 +295,7 @@ local function CopyRecoveryRecord(rec)
     end
     local ok, copy = pcall(Copy, rec, 0)
     if ok then return copy end
+    if copy == "recovery budget exceeded" then ns.recoveryBudgetHit = true end
 end
 
 function ns.InitDB()
@@ -324,6 +337,10 @@ function ns.InitDB()
         rec = CopyRecoveryRecord(previous)
         if rec then ns.restoredFromBackup = true end
     end
+    if ns.recoveryBudgetHit and not db.recoveryWarned then
+        db.recoveryWarned = true
+        ns.Print("Your saved stats are now too large for the extra recovery copy, so that copy is no longer refreshed. Your stats still save as normal.")
+    end
     local isNew = rec == nil
     if rec then
         local generation = CopyRecoveryRecord(rec)
@@ -334,9 +351,8 @@ function ns.InitDB()
     Ensure(rec)
     if ns.Measurement then ns.Measurement.Initialize(rec, isNew) end
     if ns.Retention then ns.Retention.Repair(rec) end
-    for _, other in pairs(db.chars) do if Valid(other) then
-        Ensure(other)
-        if ns.Retention then ns.Retention.Repair(other) end
+    for _, other in pairs(db.chars) do if other ~= rec and Valid(other) then
+        LightEnsure(other)
     end end
     db.chars[ns.charKey] = rec
     LifeTimeStatsCharDB = charDB
@@ -378,6 +394,16 @@ function ns.InitDB()
     meta.created = meta.created or time()
     ns.char = rec
     db.schema = 3
+    ns.InvalidateAccount()
+end
+
+-- Put every setting back to its default, in place, so references held by
+-- other modules stay valid. Lifetime stats are not touched.
+function ns.ResetSettings()
+    local s = ns.settings
+    if type(s) ~= "table" then return end
+    for k in pairs(s) do s[k] = nil end
+    CopyDefaults(DEFAULTS, s)
     ns.InvalidateAccount()
 end
 
@@ -940,7 +966,7 @@ function ns.GetView(scope, range)
     if range == "session" or scope == "session" then return ns.session end
     local base
     if scope == "account" then
-        if not accountCache or GetTime() - accountTime > 5 then
+        if not accountCache or GetTime() - accountTime > 30 then
             accountCache, accountTime = MergeAccount(), GetTime()
         end
         base = accountCache
@@ -1150,7 +1176,7 @@ SlashCmdList.LIFETIMESTATS = function(msg)
         ns.Print("/lts sheet - character sheet you can copy · /lts title - cycle earned titles")
         ns.Print("/lts score - your Adventurer score and how it is made")
         ns.Print("/lts csv - your play sessions as CSV for a spreadsheet")
-        ns.Print("/lts export - every statistic for every character as CSV")
+        ns.Print("/lts compendium - every statistic for every character as CSV")
         ns.Print("/lts goal <words> <target> - set a goal · /lts goal list · /lts goal remove <n>")
         ns.Print("/lts summary - this session at a glance")
         ns.Print("/lts export items|quests|runs|deaths - one log as CSV · /lts size - saved data size")
