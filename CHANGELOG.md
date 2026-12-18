@@ -2,6 +2,24 @@
 
 All notable changes to LifeTimeStats. Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [1.31.0-forever] - 2026-12-17
+
+Release for WoW: Forever 1.60.1 (Interface 16001).
+
+### Added
+- "Reset settings" button in the options Data card: puts every setting back to its default after a confirmation, and keeps all lifetime stats.
+
+### Changed
+- Login work no longer grows with lifetime data: the full record check and retention repair now run only for the current character. Other characters get a light structural check at login and the full check when they log in.
+- The account-scope view now re-merges all characters at most every 30 seconds instead of about every 5 seconds.
+
+### Fixed
+- Slash help: /lts export was described as the every-character CSV. That CSV is /lts compendium; /lts export opens the backup dialog. The help lines now match the real commands.
+- When saved stats outgrow the recovery-copy budget, the copy stops refreshing silently. LifeTimeStats now prints a one-time warning that the extra recovery copy is no longer refreshed; normal saving is unchanged.
+
+### Removed
+- Duplicated spell-name helpers in Trackers, Life, Fallback and Story now share the one ns.SpellName helper, and the dead HookPlayedDisplay stub is gone.
+
 ## [1.30.0-forever] - 2026-12-03
 
 Release for WoW: Forever 1.60.1 (Interface 16001). All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.

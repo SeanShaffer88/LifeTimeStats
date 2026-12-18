@@ -6,10 +6,7 @@ local Add, Max, Tally, Unique, First, On = ns.Add, ns.Max, ns.Tally, ns.Unique, 
 local S = ns.IsSecret
 
 local function Zone() local z = ns.GetZone and ns.GetZone() return (z and z ~= "") and z or "?" end
-local function SpellName(id)
-    if C_Spell and C_Spell.GetSpellInfo then local i = C_Spell.GetSpellInfo(id) if type(i) == "table" then return i.name end end
-    if GetSpellInfo then return (GetSpellInfo(id)) end
-end
+local SpellName = ns.SpellName
 
 -- ------------------------------------------------------------ drink
 -- "You feel tipsy/drunk/completely smashed." / "You feel sober again."

@@ -705,8 +705,7 @@ end)
 local lastCast, lastCastT = nil, 0
 On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     if unit ~= "player" or S(spellID) then return end
-    local n = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spellID)
-    n = type(n) == "table" and n.name or (GetSpellInfo and GetSpellInfo(spellID))
+    local n = ns.SpellName(spellID)
     if SafeStr(n) then lastCast, lastCastT = n, GetTime() end
 end)
 local wasMounted = false

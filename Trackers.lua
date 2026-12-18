@@ -790,7 +790,6 @@ local function UnmutePlayed()
     for _, f in ipairs(list or {}) do pcall(f.RegisterEvent, f, "TIME_PLAYED_MSG") end
 end
 ns.PlayedMuted = function() return mutedFrames ~= nil end
-local function HookPlayedDisplay() end -- kept for the init list; nothing is hooked any more
 On("TIME_PLAYED_MSG", function(_, total)
     if type(total) == "number" and ns.char then
         ns.char.c.played_server = total
@@ -954,7 +953,7 @@ ns.P = P
 
 function ns.OnInit()
     -- Each step isolated: one failing API on a new client build must not stop the rest.
-    for _, step in ipairs({ BuildPatterns, BuildSpellNames, InstallHooks, HookPlayedDisplay, ns.InstallExtraHooks, ns.InstallFallback, ns.InstallSocialHooks, ns.InstallTooltip, ns.CreateUI, ns.CreateOptions }) do
+    for _, step in ipairs({ BuildPatterns, BuildSpellNames, InstallHooks, ns.InstallExtraHooks, ns.InstallFallback, ns.InstallSocialHooks, ns.InstallTooltip, ns.CreateUI, ns.CreateOptions }) do
         if step then
             local ok, err = pcall(step)
             if not ok then ns.LogError("init", err) end

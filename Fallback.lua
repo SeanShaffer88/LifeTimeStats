@@ -259,8 +259,7 @@ local AVOID = { DODGE = "dodge", PARRY = "parry", BLOCK = "block", MISS = "miss"
 local lastSpell, lastSpellT = nil, 0
 On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     if unit ~= "player" or not spellID then return end
-    local n = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spellID)
-    n = type(n) == "table" and n.name or (GetSpellInfo and GetSpellInfo(spellID))
+    local n = ns.SpellName(spellID)
     if n and not S(n) then lastSpell, lastSpellT = n, GetTime() end
 end)
 local critRun = 0
