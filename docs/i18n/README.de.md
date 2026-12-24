@@ -8,7 +8,7 @@
 
 [ZIP herunterladen](https://github.com/SeanShaffer88/LifeTimeStats/releases/download/v1.31.0-forever/LifeTimeStats-1.31.0-forever.zip) · [Versionshinweise](https://github.com/SeanShaffer88/LifeTimeStats/releases/tag/v1.31.0-forever)
 
-Zeichnet Charakteraktivität, Erkundung, Kämpfe und Verlauf ab der Installation auf. WoW schließen, SavedVariables behalten und Forever-ZIP nach _forever_/Interface/AddOns/LifeTimeStats entpacken. Addon aktivieren und /lts öffnen.
+Zeichnet Charakteraktivität, Erkundung, Kämpfe und Verlauf ab der Installation auf. WoW schließen, SavedVariables behalten und Forever-ZIP nach _forever_/Interface/AddOns entpacken (der resultierende Ordner muss _forever_/Interface/AddOns/LifeTimeStats sein). Addon aktivieren und /lts öffnen.
 
 1.31.0-forever reduziert den Aufwand beim Einloggen und Aktualisieren der Kontoansicht. Reset settings setzt nach Bestätigung Einstellungen zurück, ohne Statistiken zu löschen.
 

@@ -8,7 +8,7 @@
 
 [下载 ZIP](https://github.com/SeanShaffer88/LifeTimeStats/releases/download/v1.31.0-forever/LifeTimeStats-1.31.0-forever.zip) · [发布说明](https://github.com/SeanShaffer88/LifeTimeStats/releases/tag/v1.31.0-forever)
 
-记录安装后的角色活动、探索、战斗和历史。退出 WoW，保留 SavedVariables，将 Forever 专用 ZIP 解压到 _forever_/Interface/AddOns/LifeTimeStats。启用后使用 /lts 打开界面。
+记录安装后的角色活动、探索、战斗和历史。退出 WoW，保留 SavedVariables，将 Forever 专用 ZIP 解压到 _forever_/Interface/AddOns，确保解压后的文件夹为 _forever_/Interface/AddOns/LifeTimeStats。启用后使用 /lts 打开界面。
 
 1.31.0-forever 减少登录及账号视图刷新时的处理开销。Reset settings 经确认后恢复默认设置，但保留所有统计。
 

@@ -8,7 +8,7 @@
 
 [Scarica ZIP](https://github.com/SeanShaffer88/LifeTimeStats/releases/download/v1.31.0-forever/LifeTimeStats-1.31.0-forever.zip) · [Note di rilascio](https://github.com/SeanShaffer88/LifeTimeStats/releases/tag/v1.31.0-forever)
 
-Registra attività dei personaggi, esplorazione, combattimenti e cronologia dall’installazione. Chiudi WoW, conserva SavedVariables ed estrai lo ZIP Forever in _forever_/Interface/AddOns/LifeTimeStats. Attivalo e apri /lts.
+Registra attività dei personaggi, esplorazione, combattimenti e cronologia dall’installazione. Chiudi WoW, conserva SavedVariables ed estrai lo ZIP Forever in _forever_/Interface/AddOns (la cartella risultante deve essere _forever_/Interface/AddOns/LifeTimeStats). Attivalo e apri /lts.
 
 La 1.31.0-forever riduce il lavoro al login e all’aggiornamento della vista account. Reset settings ripristina le impostazioni dopo conferma senza cancellare le statistiche.
 
