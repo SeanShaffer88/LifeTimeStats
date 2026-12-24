@@ -1,4 +1,21 @@
-# LifeTimeStats
+<p align="center"><img src="logo.png" width="180" alt="LifeTimeStats logo"></p>
+
+<h1 align="center">LifeTimeStats</h1>
+<p align="center"><strong>Keep a lifetime journal of your WoW: Forever character activity.</strong></p>
+
+<div align="center">
+
+[English](README.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Polski](docs/i18n/README.pl.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-Hans.md)
+
+[![Release](https://img.shields.io/github/v/release/SeanShaffer88/LifeTimeStats?label=release)](https://github.com/SeanShaffer88/LifeTimeStats/releases/tag/v1.31.0-forever) · [![Checks](https://github.com/SeanShaffer88/LifeTimeStats/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/LifeTimeStats/actions/workflows/release.yml) · [![Game](https://img.shields.io/badge/WoW-Forever%201.60.1-blue)](README.md) · [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
+[Download ZIP](https://github.com/SeanShaffer88/LifeTimeStats/releases/download/v1.31.0-forever/LifeTimeStats-1.31.0-forever.zip) · [Release notes](https://github.com/SeanShaffer88/LifeTimeStats/releases/tag/v1.31.0-forever)
+
+</div>
+
+**Current release: 1.31.0-forever.** Version 1.31.0-forever improves login and account-view refresh, corrects the CSV help and adds a confirmed Reset settings action that keeps statistics. The addon targets Forever 1.60.1, interface 16001. Earlier screenshots remain in-game historical references; the release notes do not claim a new live-client test.
+
+The localized quick guides are machine-assisted and await native-language review. They do not imply a localized addon interface. The English documentation remains the detailed reference.
 
 See what your WoW: Forever characters have done, from exploration to dungeons and combat.
 
@@ -13,13 +30,13 @@ Download the add-on ZIP, then start with the character dashboard. See the full r
 ![LifeTimeStats character dashboard](docs/screenshots/ingame-overview.jpg)
 
 ## Download
-Get `LifeTimeStats-1.30.0-forever.zip` from the [Releases](../../releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. Keep the addon folder named `LifeTimeStats`.
+Get `LifeTimeStats-1.31.0-forever.zip` from the [Releases](https://github.com/SeanShaffer88/LifeTimeStats/releases) page and unzip it into `World of Warcraft\_forever_\Interface\AddOns\`. Keep the addon folder named `LifeTimeStats`.
 
-All 24 offline regression suites passed, including seven focused Journal writing cases. Live-client validation of this update is pending.
+The earlier 1.30.0 release recorded 24 offline regression suites, including seven focused Journal writing cases. See the 1.31.0-forever release notes and changelog for the current update; these notes do not claim new live-client validation.
 
 ## Install
 
-1. Download `LifeTimeStats-1.30.0-forever.zip`.
+1. Download `LifeTimeStats-1.31.0-forever.zip`.
 2. Unzip into `World of Warcraft\_forever_\Interface\AddOns\` so the folder is `AddOns\LifeTimeStats`.
 3. Enable **LifeTimeStats** on the AddOns screen.
 
